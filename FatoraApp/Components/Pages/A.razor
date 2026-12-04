@@ -1,0 +1,140 @@
+﻿@page "/invoice-details"
+
+@inject IJSRuntime JS
+@using Classs
+@inject NavigationManager n
+@inject InvoiceState s
+@using Microsoft.Maui.ApplicationModel
+
+<RadzenStack style="height: 100vh; overflow-y: auto; padding: 20px; padding-bottom: 100px;" id="invoice" dir="rtl">
+    <RadzenCard class="stel-card" Style="border: 2px solid black !important; background-color: #ffffff !important; box-shadow: none !important;">
+        <RadzenText Text="تفاصيل الفاتورة" class="titell" />
+        <RadzenText Text="@s.Custmarname" class="titell" />
+        <RadzenText Text="@($"التاريخ: {DateTime.Now:yyyy/MM/dd}")"
+                    Style="text-align: center; color: #555; font-size: 14px;" />
+    </RadzenCard>
+
+    <RadzenCard class="stel-card no-print" Style="border: 2px solid black !important; background-color: #ffffff !important; box-shadow: none !important;">
+        <RadzenStack Gap="7px">
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="10px">
+                <RadzenText Text="القيمة المدفوعة" style="min-width: 100px;" class="custom-text-style" />
+                <RadzenTextBox @bind-Value="mony" class="stel-textbox" Placeholder="0.00" />
+            </RadzenStack>
+
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="10px">
+                <RadzenText Text="الفارغ المستلم" style="min-width: 100px;" class="custom-text-style" />
+                <RadzenTextBox @bind-Value="tare" class="stel-textbox" Placeholder="00" />
+            </RadzenStack>
+        </RadzenStack>
+    </RadzenCard>
+
+    @if (m_mony)
+    {
+        <RadzenCard class="stel-card" Style="border: 2px solid black !important; background-color: #ffffff !important; box-shadow: none !important;">
+            <div style="overflow-x: auto">
+                <RadzenDataGrid Data="@s.Items" TItem="Titelveiw" AllowPaging="false" style="min-width:400px">
+                    <Columns>
+                        <RadzenDataGridColumn TItem="Titelveiw" Property="total" Title="الإجمالي" FormatString="{0:F2}" />
+                        <RadzenDataGridColumn TItem="Titelveiw" Property="tare" Title="الفارغ" FormatString="{0:F2}" />
+                        <RadzenDataGridColumn TItem="Titelveiw" Property="price" Title="السعر" FormatString="{0:F2}" />
+                        <RadzenDataGridColumn TItem="Titelveiw" Property="wighit" Title="الوزن" FormatString="{0:F2}" />
+                        <RadzenDataGridColumn TItem="Titelveiw" Property="itemname" Title="اسم الصنف" />
+                    </Columns>
+                </RadzenDataGrid>
+            </div>
+        </RadzenCard>
+
+        <RadzenCard class="stel-card" Style="border: 2px solid black !important; background-color: #ffffff !important; box-shadow: none !important;">
+            <RadzenText Text="@($"الإجمالي : {s.TotalAmount:F2}")" style="text-align:center" />
+            <RadzenText Text="@($"الفارغ : {s.TotalTare:F2}")" style="text-align:center" />
+        </RadzenCard>
+
+        <RadzenCard class="stel-card" Style="border: 2px solid black !important; background-color: #ffffff !important; box-shadow: none !important;">
+            <RadzenText Text="@($"المتبقي من النقدي : {final_mony:F2}")" style="text-align:center" />
+            <RadzenText Text="@($"المتبقي من الفارغ : {final_tate:F2}")" style="text-align:center" />
+        </RadzenCard>
+    }
+
+    <RadzenButton Click="many" Text="عرض" class="no-print" />
+    <RadzenButton Click="CreatePdf" Text="طباعة" class="no-print" />
+</RadzenStack>
+
+@code {
+    string mony = "";
+    string tare = "";
+    bool m_mony = false;
+    double final_mony = 0.0;
+    double final_tate = 0.0;
+
+    double bindmony => double.TryParse(mony, out double result) ? result : 0.0;
+    double bindtare => double.TryParse(tare, out double result) ? result : 0.0;
+
+    public void many()
+    {
+        m_mony = true;
+        final_mony = s.TotalAmount - bindmony;
+        final_tate = s.TotalTare - bindtare;
+    }
+
+    public async Task CreatePdf()
+    {
+        many();
+        StateHasChanged();
+        await Task.Delay(150);
+
+#if ANDROID
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            var activity = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity;
+            var rootView = activity?.Window?.DecorView?.RootView;
+            var webView = FindWebView(rootView);
+
+            if (webView != null)
+            {
+                var printManager = (Android.Print.PrintManager)activity.GetSystemService(Android.Content.Context.PrintService);
+                var adapter = webView.CreatePrintDocumentAdapter("Invoice");
+                printManager.Print("Abdu_hamid", adapter, new Android.Print.PrintAttributes.Builder().Build());
+            }
+        });
+#else
+        await JS.InvokeVoidAsync("window.print");
+#endif
+    }
+
+#if ANDROID
+    Android.Webkit.WebView FindWebView(Android.Views.View v)
+    {
+        if (v is Android.Webkit.WebView w) return w;
+        if (v is Android.Views.ViewGroup g)
+            for (int i = 0; i < g.ChildCount; i++)
+            {
+                var r = FindWebView(g.GetChildAt(i));
+                if (r != null) return r;
+            }
+        return null;
+    }
+#endif
+}
+
+<style>
+    #invoice * {
+        letter-spacing: 0px !important;
+        font-family: Arial, sans-serif !important;
+    }
+
+    html, body, #app {
+        height: 100% !important;
+        overflow: hidden !important;
+    }
+
+    @@media print {
+        .no-print, button, .rz-button {
+            display: none !important;
+        }
+
+        #invoice {
+            height: auto !important;
+            overflow: visible !important;
+        }
+    }
+</style>

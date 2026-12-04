@@ -1,0 +1,150 @@
+﻿@page "/"
+
+@inject NavigationManager n
+@inject Classs.InvoiceState s
+@using Classs
+<RadzenStack Orientation="Orientation.Vertical"
+             Style="height: 100vh; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 0; padding: 10px; padding-bottom: 120px; background-color:#f8f9fa; box-sizing: border-box; gap: 10px;">
+    <RadzenCard class="stel-card">
+        <RadzenText Text="فاتورة شراء"
+                    class="titell" />
+        <RadzenText Text="@($"التاريخ: {DateTime.Now:yyyy/MM/dd}")"
+                    Style="text-align: center; color: #555; font-size: 14px;" />
+    </RadzenCard>
+
+
+    <RadzenCard class="stel-card">
+        <RadzenStack Gap="10px">
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="10px">
+                <RadzenTextBox @bind-Value="customerName" Placeholder=" اسم الزبون" Class="stel-textbox" />
+                <RadzenText Text=": اسم الزبون " Class="custom-text-style" />
+            </RadzenStack>
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="10px">
+                <RadzenTextBox @bind-Value="ItemName" Placeholder=".......اكتب  " Class="stel-textbox" />
+                <RadzenText Text=": اسم الصنف" Class="custom-text-style" />
+            </RadzenStack>
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="10px">
+                <RadzenTextBox @bind-Value="weightStr" Placeholder="0  " Class="stel-textbox" />
+                <RadzenText Text=" :الوزن      " Class="custom-text-style" />
+            </RadzenStack>
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="10px">
+                <RadzenTextBox @bind-Value="priceStr" Placeholder="0.00 " Class="stel-textbox" />
+                <RadzenText Text=" :السعر     " Class="custom-text-style" />
+            </RadzenStack>
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="10px">
+                <RadzenTextBox @bind-Value="tareStr" Placeholder="0" Class="stel-textbox" />
+                <RadzenText Text=" :الفارغ    " Class="custom-text-style" />
+            </RadzenStack>
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="10px">
+                <RadzenButton Click="GoToInvoice" Text="فاتورة" Class="fff-rz-button" />
+                <RadzenButton Click="additm" Text="حفظ" Class="fff-rz-button" />
+                <RadzenButton Click="trun" Text="الاجمالي" Class="fff-rz-button" />
+
+            </RadzenStack>
+
+
+
+
+
+            @if (Titelveiws.Count > 0)
+            {
+                <RadzenCard class="stel-card" dir="rtl">
+                    <RadzenText Text=":الأصناف المضافة للفاتورة" Style="font-weight: bold; margin-bottom: 10px;" />
+                    <div style="overflow-x: auto">
+                        <RadzenDataGrid Data="@Titelveiws" TItem="Titelveiw" AllowPaging="false" style="min-width:400px">
+                            <Columns>
+                                <RadzenDataGridColumn TItem="Titelveiw" Property="itemname" Title="اسم الصنف" />
+                                <RadzenDataGridColumn TItem="Titelveiw" Property="wighit" Title="الوزن" FormatString="{0:F2}" />
+                                <RadzenDataGridColumn TItem="Titelveiw" Property="price" Title="السعر" FormatString="{0:F2}" />
+                                <RadzenDataGridColumn TItem="Titelveiw" Property="tare" Title="الفارغ" FormatString="{0:F2}" />
+
+                                <RadzenDataGridColumn TItem="Titelveiw" Property="total" Title="الإجمالي" FormatString="{0:F2}" />
+
+
+
+                            </Columns>
+                        </RadzenDataGrid>
+                    </div>
+                </RadzenCard>
+            }
+
+
+        </RadzenStack>
+
+        
+    </RadzenCard>
+
+
+
+
+
+    @if (totalAmount)
+    {
+
+        <RadzenCard class="stel-card">
+
+            <RadzenText Text="@("إجمالي الفاتورة: " + TotalAmount.ToString("F2"))"
+                        class="stel-textcard" />
+            <RadzenText Text="@("إجمالي الفارغ: " + TotalTare.ToString("F2"))"
+                        class="stel-textcard" />
+        </RadzenCard>
+    }
+
+
+
+
+
+
+
+</RadzenStack>
+
+@code {
+    bool totalAmount = false;
+    private string customerName = "";
+    private string ItemName = "";
+    private string weightStr = "";
+    private string priceStr = "";
+    private string tareStr = "";
+
+    private List<Titelveiw> Titelveiws = new List<Titelveiw>();
+    private double TotalTare => Titelveiws.Sum(x => x.tare);
+    private double TotalAmount => Titelveiws.Sum(x => x.total);
+    private void additm()
+    {
+        if (double.TryParse(weightStr, out double Wighit) &&
+            double.TryParse(priceStr, out double price) &&
+            double.TryParse(tareStr, out double tare) &&
+        !String.IsNullOrWhiteSpace(ItemName)
+
+        )
+        {
+            Titelveiws.Add(new Titelveiw
+            {
+                itemname = ItemName,
+                wighit = Wighit,
+                price = price,
+                tare = tare
+            });
+            Titelveiws = Titelveiws.ToList();
+            ItemName = "";
+            weightStr = "";
+            priceStr = "";
+            tareStr = "";
+        }
+        StateHasChanged();
+    }
+
+
+
+    public void trun()
+    {
+        totalAmount = true;
+    }
+    private void GoToInvoice()
+    {
+        s.Custmarname = customerName;
+        s.Items = Titelveiws;
+        n.NavigateTo("/invoice-details");
+    }
+
+}
